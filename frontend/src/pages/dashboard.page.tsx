@@ -1,4 +1,4 @@
-import React, { FC, useState, useEffect } from "react";
+import React, { FC, useState, useEffect, useCallback, useContext } from "react";
 
 import { RouteComponentProps } from "@reach/router";
 import { IUserProps } from "../dtos/user.dto";
@@ -11,20 +11,44 @@ const backendClient = new BackendClient();
 
 export const DashboardPage: FC<RouteComponentProps> = () => {
   const [users, setUsers] = useState<IUserProps[]>([]);
-  const loading = true;
+  const [loading, setLoading] = useState<Boolean>(true);
+  const [search, setSearch] = useState<string>("");
+  const [page, setPage] = useState(0);
+
+  const fetchData = useCallback(async(nextPage?: number) => {
+    setLoading(true);
+    const result = await backendClient.getAllUsers(search, nextPage || page);
+    setUsers(result.data);
+    setLoading(false);
+  }, [search, page])
+
+  const handleSearch = useCallback(() => {
+    fetchData()
+  }, [search]);
+
+  const handlePrevious = useCallback(() => {
+    const nextPage = page - 1;
+    setPage(prev => prev-1)
+    fetchData(nextPage)
+  }, [page])
+
+  const handleNext = useCallback(() => {
+    const nextPage = page + 1;
+    setPage(prev => prev+1)
+    fetchData(nextPage)
+  }, [page])
 
   useEffect(() => {
-    const fetchData = async () => {
-      const result = await backendClient.getAllUsers();
-      setUsers(result.data);
-    };
-
     fetchData();
-  });
+  }, []);
 
   return (
     <div style={{ paddingTop: "30px" }}>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <div>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} type="text" />
+          <button onClick={handleSearch}>Search</button>
+        </div>
         {loading ? (
           <div
             style={{
@@ -45,6 +69,10 @@ export const DashboardPage: FC<RouteComponentProps> = () => {
               : null}
           </div>
         )}
+        <div>
+          <button onClick={handlePrevious}>PREV</button>
+          <button onClick={handleNext}>NEXT</button>
+        </div>
       </div>
     </div>
   );
